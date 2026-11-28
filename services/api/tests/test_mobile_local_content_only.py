@@ -255,6 +255,16 @@ def test_thaqalayn_api_and_mcp_reference_are_catalogued_with_clear_reuse_limits(
     assert mcp["category"] == "api_integration"
     assert mcp["license_status"] == "check_data_license_before_redistribution"
     assert "ISC" in mcp["notes"] and "MIT" in mcp["notes"]
+    turath = by_id["SRC-TURATH-MCP"]
+    assert turath["category"] == "heritage_book_index"
+    assert turath["license_status"] == "reference_only_item_level_license_review_required"
+    assert "لا تمنح" in turath["notes"] or "لا ترخص" in turath["notes"]
+
+    open_library = by_id["SRC-OPENLIBRARY-API"]
+    assert open_library["official_url"] == "https://openlibrary.org/developers/api"
+    assert open_library["license_status"] == "api_metadata_only_usage_guidelines_required"
+    isnady = by_id["SRC-ISNADY-SHIA-DATA"]
+    assert isnady["license_status"] == "reference_only_permission_for_reuse_unconfirmed"
 
     source_screen = (
         MOBILE / "lib/features/settings/source_catalog_screen.dart"

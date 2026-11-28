@@ -63,10 +63,10 @@ void main() {
     });
 
     test('radius tokens match the reference', () {
-      expect(KhazainRadius.card, 20);
-      expect(KhazainRadius.tile, 24);
-      expect(KhazainRadius.chip, 18);
-      expect(KhazainRadius.sheet, 28);
+      expect(KhazainRadius.card, 18);
+      expect(KhazainRadius.tile, 16);
+      expect(KhazainRadius.chip, 12);
+      expect(KhazainRadius.sheet, 22);
     });
   });
 

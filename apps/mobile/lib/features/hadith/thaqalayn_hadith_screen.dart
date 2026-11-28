@@ -9,7 +9,9 @@ import '../../core/providers.dart';
 import '../../core/thaqalayn_repository.dart';
 
 class ThaqalaynHadithScreen extends ConsumerStatefulWidget {
-  const ThaqalaynHadithScreen({super.key});
+  const ThaqalaynHadithScreen({super.key, this.initialBookId});
+
+  final String? initialBookId;
 
   @override
   ConsumerState<ThaqalaynHadithScreen> createState() =>
@@ -30,7 +32,6 @@ class _ThaqalaynHadithScreenState
   bool _loadingBooks = true;
   bool _loadingResults = false;
   bool _searched = false;
-  bool _showingCachedResults = false;
 
   @override
   void initState() {
@@ -63,15 +64,19 @@ class _ThaqalaynHadithScreenState
       _error = null;
     });
     try {
+      await _repository.clearLegacyCaches();
       final books = await _repository.fetchBooks();
       if (!mounted) return;
       setState(() {
         _books = books;
         _loadingBooks = false;
       });
+      final requestedBook = widget.initialBookId;
+      if (requestedBook != null) {
+        final matches = books.where((book) => book.id == requestedBook);
+        if (matches.isNotEmpty) await _openBook(matches.first);
+      }
     } catch (error) {
-      if (!mounted) return;
-      final cached = await _repository.readLastCachedHadiths();
       if (!mounted) return;
       setState(() {
         _loadingBooks = false;
@@ -79,7 +84,6 @@ class _ThaqalaynHadithScreenState
           error,
           'تعذر تحميل فهرس الكتب من خدمة الثقلين. تحقق من الاتصال ثم أعد المحاولة.',
         );
-        if (_results.isEmpty && cached.isNotEmpty) _results = cached;
       });
     }
   }
@@ -97,7 +101,6 @@ class _ThaqalaynHadithScreenState
       _results = const [];
       _readingBook = null;
       _readingHadithId = null;
-      _showingCachedResults = false;
     });
     try {
       final results = await _repository.search(
@@ -108,16 +111,12 @@ class _ThaqalaynHadithScreenState
       setState(() {
         _results = results;
         _loadingResults = false;
-        _showingCachedResults = false;
       });
     } catch (error) {
       if (!mounted) return;
-      final cached = await _repository.readLastCachedHadiths();
-      if (!mounted) return;
       setState(() {
-        _results = cached;
+        _results = const [];
         _loadingResults = false;
-        _showingCachedResults = cached.isNotEmpty;
         _error = _friendlyServiceError(
           error,
           'تعذر تنفيذ البحث حالياً. تحقق من اتصال الإنترنت ثم أعد المحاولة.',
@@ -134,7 +133,6 @@ class _ThaqalaynHadithScreenState
       _results = const [];
       _readingBook = null;
       _readingHadithId = null;
-      _showingCachedResults = false;
     });
     try {
       final result = await _repository.random(bookId: _selectedBookId);
@@ -142,16 +140,12 @@ class _ThaqalaynHadithScreenState
       setState(() {
         _results = [result];
         _loadingResults = false;
-        _showingCachedResults = false;
       });
     } catch (error) {
       if (!mounted) return;
-      final cached = await _repository.readLastCachedHadiths();
-      if (!mounted) return;
       setState(() {
-        _results = cached;
+        _results = const [];
         _loadingResults = false;
-        _showingCachedResults = cached.isNotEmpty;
         _error = _friendlyServiceError(
           error,
           'تعذر جلب حديث عشوائي حالياً. حاول مرة أخرى عند توفر الإنترنت.',
@@ -170,7 +164,6 @@ class _ThaqalaynHadithScreenState
       _searched = true;
       _results = const [];
       _error = null;
-      _showingCachedResults = false;
     });
     try {
       final result = await _repository.fetchHadith(
@@ -181,7 +174,6 @@ class _ThaqalaynHadithScreenState
       setState(() {
         _results = [result];
         _loadingResults = false;
-        _showingCachedResults = false;
       });
     } catch (error) {
       if (!mounted) return;
@@ -212,7 +204,6 @@ class _ThaqalaynHadithScreenState
         _readingHadithId = nextId;
         _results = [item];
         _loadingResults = false;
-        _showingCachedResults = false;
       });
     } catch (error) {
       if (!mounted) return;
@@ -232,7 +223,6 @@ class _ThaqalaynHadithScreenState
       _results = const [];
       _searched = false;
       _error = null;
-      _showingCachedResults = false;
     });
   }
 
@@ -361,8 +351,7 @@ class _ThaqalaynHadithScreenState
                       _readingBook = null;
                       _readingHadithId = null;
                       _searched = false;
-                      _showingCachedResults = false;
-                    });
+                                    });
                   },
                 ),
                 if (_selectedBookName != null) ...[
@@ -451,11 +440,6 @@ class _ThaqalaynHadithScreenState
           const Center(child: CircularProgressIndicator()),
           const SizedBox(height: 20),
         ],
-        if (_showingCachedResults)
-          const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: Text('تُعرض آخر روايات محفوظة من اتصال سابق؛ قد لا تطابق البحث الحالي.', style: TextStyle(fontSize: 12)),
-          ),
         if (_results.isNotEmpty) ...[
           const SizedBox(height: 12),
           if (_readingBook != null && _readingHadithId != null)

@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 from urllib.parse import urlsplit
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO_EXTENSIONS = {".mp3", ".m4a", ".aac", ".ogg", ".wav", ".flac", ".opus"}
@@ -231,6 +232,165 @@ def audit_migrations() -> tuple[int, list[str]]:
     return len(rows), errors
 
 
+
+def audit_local_library() -> tuple[int, list[str]]:
+    """Validate every bundled book/hadith/dua/visit/ethics/story record."""
+    errors: list[str] = []
+    base = ROOT / "apps/mobile/assets/data/library"
+    index_path = base / "index.json"
+    data = read_json(index_path, errors)
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        errors.append("فهرس المكتبة المحلية لا يحتوي قائمة items صحيحة.")
+        return 0, errors
+
+    allowed_categories = {"book", "hadith", "dua", "visit", "ethics", "story"}
+    allowed_licenses = {"CC-BY-4.0", "CC-BY-SA-4.0"}
+    required_fields = (
+        "id", "category", "title", "summary", "author", "source_name",
+        "license_id", "attribution", "content_kind", "content_file",
+        "sha256", "review_note",
+    )
+    identifiers: set[str] = set()
+    paths: set[str] = set()
+    for number, item in enumerate(data["items"], start=1):
+        prefix = f"المكتبة المحلية، السجل {number}"
+        if not isinstance(item, dict):
+            errors.append(f"{prefix}: السجل ليس كائناً.")
+            continue
+        for field in required_fields:
+            if not isinstance(item.get(field), str) or not item[field].strip():
+                errors.append(f"{prefix}: الحقل {field} مفقود أو فارغ.")
+        item_id = item.get("id")
+        if isinstance(item_id, str):
+            if item_id in identifiers:
+                errors.append(f"{prefix}: معرّف مكرر {item_id}.")
+            identifiers.add(item_id)
+        category = item.get("category")
+        if category not in allowed_categories:
+            errors.append(f"{prefix}: تصنيف غير معروف {category}.")
+            continue
+        if item.get("license_id") not in allowed_licenses:
+            errors.append(f"{prefix}: ترخيص غير معتمد في الفهرس {item.get('license_id')}.")
+        relative = item.get("content_file")
+        if not isinstance(relative, str) or not relative.endswith(".txt") or relative.startswith("/") or ".." in Path(relative).parts:
+            errors.append(f"{prefix}: مسار محتوى غير آمن.")
+            continue
+        expected_prefix = {
+            "book": "books/", "hadith": "hadith/", "dua": "duas/",
+            "visit": "visits/", "ethics": "ethics/", "story": "stories/",
+        }[category]
+        if not relative.startswith(expected_prefix):
+            errors.append(f"{prefix}: الملف لا ينتمي إلى مجلد التصنيف {category}.")
+            continue
+        if relative in paths:
+            errors.append(f"{prefix}: مسار محتوى مكرر {relative}.")
+        paths.add(relative)
+        target = base / relative
+        if not target.is_file():
+            errors.append(f"{prefix}: ملف محتوى مفقود {relative}.")
+            continue
+        raw = target.read_bytes()
+        if not raw.strip():
+            errors.append(f"{prefix}: ملف محتوى فارغ {relative}.")
+        expected_hash = item.get("sha256")
+        if isinstance(expected_hash, str) and expected_hash and sha256_file(target) != expected_hash:
+            errors.append(f"{prefix}: بصمة SHA-256 لا تطابق {relative}.")
+
+    declared_count = data.get("records_count")
+    if declared_count != len(data["items"]):
+        errors.append("عدد records_count لا يطابق عدد عناصر فهرس المكتبة المحلية.")
+    return len(data["items"]), errors
+
+
+def audit_android_integration() -> tuple[list[str], list[str]]:
+    """Check native permissions/components for implemented Android capabilities."""
+    errors: list[str] = []
+    notes: list[str] = []
+    manifest_path = ROOT / "apps/mobile/android/app/src/main/AndroidManifest.xml"
+    if not manifest_path.is_file():
+        return [], ["ملف AndroidManifest.xml مفقود."]
+    try:
+        root = ET.parse(manifest_path).getroot()
+    except ET.ParseError as exc:
+        return [], [f"AndroidManifest.xml غير صالح: {exc}"]
+
+    android_ns = "{http://schemas.android.com/apk/res/android}"
+    permissions = {
+        node.attrib.get(android_ns + "name")
+        for node in root.findall("uses-permission")
+    }
+    required_permissions = {
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.WAKE_LOCK",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    }
+    for permission in sorted(required_permissions - permissions):
+        errors.append(f"إذن Android مفقود: {permission}")
+
+    app = root.find("application")
+    if app is None:
+        errors.append("AndroidManifest لا يحتوي application.")
+        return notes, errors
+    components = {}
+    for tag in ("activity", "service", "receiver"):
+        components[tag] = {
+            node.attrib.get(android_ns + "name"): node
+            for node in app.findall(tag)
+        }
+
+    activity = components["activity"].get(".MainActivity")
+    if activity is None:
+        errors.append("نشاط .MainActivity غير معلن في AndroidManifest.")
+    main_activity_path = ROOT / "apps/mobile/android/app/src/main/kotlin/org/khazainalhuda/khazain_al_huda/MainActivity.kt"
+    if not main_activity_path.is_file() or "AudioServiceActivity" not in main_activity_path.read_text(encoding="utf-8"):
+        errors.append("MainActivity يجب أن يرث AudioServiceActivity لتكامل audio_service.")
+
+    audio_service = components["service"].get("com.ryanheise.audioservice.AudioService")
+    if audio_service is None:
+        errors.append("خدمة AudioService غير معلنة.")
+    elif audio_service.attrib.get(android_ns + "foregroundServiceType") != "mediaPlayback":
+        errors.append("AudioService يجب أن يعلن foregroundServiceType=mediaPlayback.")
+    if "com.ryanheise.audioservice.MediaButtonReceiver" not in components["receiver"]:
+        errors.append("MediaButtonReceiver غير معلن.")
+    if "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" not in components["receiver"]:
+        errors.append("ScheduledNotificationReceiver غير معلن.")
+    if "com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" not in components["receiver"]:
+        errors.append("ScheduledNotificationBootReceiver غير معلن.")
+
+    wrapper_script = ROOT / "apps/mobile/android/gradlew"
+    wrapper_batch = ROOT / "apps/mobile/android/gradlew.bat"
+    wrapper_properties = ROOT / "apps/mobile/android/gradle/wrapper/gradle-wrapper.properties"
+    if not wrapper_script.is_file() or not wrapper_batch.is_file():
+        errors.append("ملفات Gradle Wrapper (gradlew وgradlew.bat) مفقودة.")
+    if wrapper_properties.is_file():
+        wrapper_config = wrapper_properties.read_text(encoding="utf-8")
+        if "gradle-8.14.8-bin.zip" not in wrapper_config or "distributionSha256Sum=" not in wrapper_config:
+            errors.append("Gradle Wrapper يجب أن يثبت التوزيعة مع بصمة SHA-256.")
+    else:
+        errors.append("ملف gradle-wrapper.properties مفقود.")
+
+    gradle_path = ROOT / "apps/mobile/android/app/build.gradle.kts"
+    if gradle_path.is_file():
+        gradle = gradle_path.read_text(encoding="utf-8")
+        if "maxOf(flutter.compileSdkVersion, 35)" not in gradle and not re.search(r"compileSdk\s*=\s*(3[5-9]|[4-9]\d)", gradle):
+            errors.append("compileSdk يجب ألا يقل عن 35 لحزمة flutter_local_notifications 19.5.0.")
+        if "isCoreLibraryDesugaringEnabled = true" not in gradle or "desugar_jdk_libs" not in gradle:
+            errors.append("Android يتطلب تفعيل Core Library Desugaring لمجدول الإشعارات.")
+    else:
+        errors.append("ملف Android app/build.gradle.kts مفقود.")
+
+    if not errors:
+        notes.append("تكامل Android: أذونات الموقع والإنترنت والتنبيهات، وإعادة الجدولة بعد الإقلاع، وخدمة تشغيل الوسائط موجودة.")
+    return notes, errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--strict-release", action="store_true", help="اجعل غياب ملفات المنصات أو ملفات الصوت عائق فشل")
@@ -246,8 +406,10 @@ def main() -> int:
     declared_assets, pubspec_errors = audit_pubspec_assets()
     migrations, migration_errors = audit_migrations()
     visitor_places, visitor_errors = audit_visitor_guide()
+    library_items, library_errors = audit_local_library()
+    android_notes, android_errors = audit_android_integration()
 
-    for group in (quran_errors, audio_errors, pubspec_errors, migration_errors, visitor_errors):
+    for group in (quran_errors, audio_errors, pubspec_errors, migration_errors, visitor_errors, library_errors, android_errors):
         for error in group:
             print(f"ERROR: {error}")
 
@@ -267,6 +429,9 @@ def main() -> int:
     print(f"- Alembic migrations: {migrations}")
     print(f"- ملفات صوتية ثنائية محلية: {len(audio_files)}")
     print(f"- مواقع دليل الزائر المحلي: {visitor_places}")
+    print(f"- مواد المكتبة المحلية (كتب/روايات/أدعية/زيارات/أخلاق/قصص): {library_items}")
+    for note in android_notes:
+        print(f"- {note}")
     print(f"- ملفات PLACEHOLDER المرجعية: {len(placeholders)}")
     print(f"- منصة Android: {'موجودة' if platform_android else 'غير موجودة'}")
     print(f"- منصة iOS: {'موجودة' if platform_ios else 'غير موجودة'}")
@@ -278,7 +443,7 @@ def main() -> int:
         blockers.append("يجب توليد وتهيئة منصة iOS على macOS/Xcode.")
     if not audio_files:
         blockers.append("لا توجد ملفات صوتية فعلية ضمن الأرشيف؛ الفهرس لا يساوي تنزيل تسجيلات.")
-    blockers.extend(quran_errors + audio_errors + pubspec_errors + migration_errors + visitor_errors)
+    blockers.extend(quran_errors + audio_errors + pubspec_errors + migration_errors + visitor_errors + library_errors + android_errors)
     if bad_zips:
         blockers.append(f"يوجد {bad_zips} أرشيف ZIP تالف.")
 
@@ -288,7 +453,7 @@ def main() -> int:
     if not blockers:
         print("- لم يرصد الفحص البنيوي موانع ضمن نطاقه.")
 
-    hard_errors = bool(quran_errors or audio_errors or pubspec_errors or migration_errors or visitor_errors or bad_zips)
+    hard_errors = bool(quran_errors or audio_errors or pubspec_errors or migration_errors or visitor_errors or library_errors or android_errors or bad_zips)
     return 1 if hard_errors or (args.strict_release and blockers) else 0
 
 

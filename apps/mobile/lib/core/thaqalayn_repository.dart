@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,33 +19,21 @@ class ThaqalaynRepository {
   final Dio _dio;
   final SharedPreferences? _preferences;
 
-  static const _booksCacheKey = 'thaqalayn_books_cache_v1';
-  static const _lastHadithCacheKey = 'thaqalayn_last_hadith_cache_v1';
+  // Older app versions persisted provider text without a confirmed corpus reuse
+  // license. Remove those legacy keys and never write provider text locally.
+  Future<void> clearLegacyCaches() async {
+    await _preferences?.remove('thaqalayn_books_cache_v1');
+    await _preferences?.remove('thaqalayn_last_hadith_cache_v1');
+  }
 
-  Future<List<ThaqalaynBook>> fetchBooks({bool refresh = false}) async {
-    try {
-      final response = await _dio.get<dynamic>('/allbooks');
-      final raw = _asList(response.data);
-      final books = raw
-          .whereType<Map>()
-          .map((item) => ThaqalaynBook.fromJson(
-              Map<String, dynamic>.from(item)))
-          .where((book) => book.id.isNotEmpty && book.name.isNotEmpty)
-          .toList(growable: false)
-        ..sort((a, b) => a.name.compareTo(b.name));
-      if (books.isEmpty) {
-        throw const FormatException('لم تُرجع خدمة الثقلين فهرس كتب صالحاً.');
-      }
-      await _preferences?.setString(
-          _booksCacheKey, jsonEncode(raw));
-      return books;
-    } catch (_) {
-      if (refresh) rethrow;
-      final cached = _preferences?.getString(_booksCacheKey);
-      if (cached == null) rethrow;
-      final raw = jsonDecode(cached);
-      return _booksFromRaw(raw);
+  Future<List<ThaqalaynBook>> fetchBooks() async {
+    final response = await _dio.get<dynamic>('/allbooks');
+    final books = _booksFromRaw(response.data)
+      ..sort((a, b) => a.name.compareTo(b.name));
+    if (books.isEmpty) {
+      throw const FormatException('لم تُرجع خدمة الثقلين فهرس كتب صالحاً.');
     }
+    return books;
   }
 
   Future<List<ThaqalaynHadith>> search({
@@ -63,9 +49,7 @@ class ThaqalaynRepository {
       path,
       queryParameters: {'q': cleanQuery},
     );
-    final items = _hadithsFromRaw(response.data);
-    await _cacheLastHadiths(items);
-    return items;
+    return _hadithsFromRaw(response.data);
   }
 
   Future<ThaqalaynHadith> random({String? bookId}) async {
@@ -77,7 +61,6 @@ class ThaqalaynRepository {
     if (items.isEmpty) {
       throw const FormatException('لم تُرجع خدمة الثقلين حديثاً عشوائياً.');
     }
-    await _cacheLastHadiths(items);
     return items.first;
   }
 
@@ -92,26 +75,7 @@ class ThaqalaynRepository {
     if (items.isEmpty) {
       throw const FormatException('لم يُعثر على نص الحديث المطلوب.');
     }
-    await _cacheLastHadiths(items);
     return items.first;
-  }
-
-  Future<List<ThaqalaynHadith>> readLastCachedHadiths() async {
-    final cached = _preferences?.getString(_lastHadithCacheKey);
-    if (cached == null) return const [];
-    try {
-      return _hadithsFromRaw(jsonDecode(cached));
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  Future<void> _cacheLastHadiths(List<ThaqalaynHadith> items) async {
-    if (items.isEmpty) return;
-    await _preferences?.setString(
-      _lastHadithCacheKey,
-      jsonEncode(items.take(40).map((item) => item.raw).toList()),
-    );
   }
 
   static List<ThaqalaynBook> _booksFromRaw(dynamic raw) => _asList(raw)

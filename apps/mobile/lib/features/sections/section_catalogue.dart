@@ -35,7 +35,7 @@ const List<String> kAppSectionGroups = <String>[
   'أرشيف',
 ];
 
-/// The 18 shipped sections.
+/// The 34 shipped sections.
 ///
 /// Every entry points at a real route — the developer panel's Sections
 /// Manager can add, remove, reorder, hide, lock or re-icon them at runtime.
@@ -315,6 +315,15 @@ const List<AppSection> kAppSections = <AppSection>[
     route: '/imams',
     description: 'صفحات السيرة والتعريف',
     order: 3,
+  ),
+  AppSection(
+    id: 'shiaBooks',
+    title: 'كتب التراث الشيعي',
+    iconId: 'farai',
+    group: 'أرشيف',
+    route: '/shia-library',
+    description: 'فهرس كتب أهل البيت والروايات العربية',
+    order: 4,
   ),
   AppSection(
     id: 'stories',

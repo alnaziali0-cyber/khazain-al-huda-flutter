@@ -2,13 +2,13 @@
 
 ## Android
 
-- [ ] Generate platform project using Flutter SDK (`flutter create --platforms=android,ios ...`).
+- [x] Android platform project is included at `apps/mobile/android/`; keep its native identifiers and generated Gradle structure in sync with Flutter. The Gradle Wrapper bootstrap scripts verify the official wrapper JAR checksum before first execution. iOS is not included in this source archive.
 - [ ] Confirm `applicationId` / namespace and register Play Console ownership.
 - [ ] Set Android `android:label` (or `@string/app_name`) exactly to `خَزَائِنُ الهُدَى`; create platform-sized launcher icons from `apps/mobile/assets/branding/khazain_logo.jpg`. Do not add the logo back to the home-screen content.
 - [ ] Set a production HTTPS `API_BASE_URL`; prohibit cleartext traffic in release.
 - [ ] Configure signing key in CI secret storage, never in Git.
 - [ ] Test Android 10–16, different aspect ratios, tablets, font scaling and RTL.
-- [ ] Add and verify `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`, notification boot receiver and exact-alarm declarations only for released features; do not add background-location permission.
+- [x] Android source declares `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`, the notification boot receivers, and audio media service permissions; no background-location permission is declared. [ ] Validate merged manifest on the build output and device.
 - [ ] Test offline start, expired cache, process death, low storage and upload interruption.
 - [ ] Produce signed APK/AAB and verify SHA-256.
 
@@ -28,7 +28,7 @@
 - [ ] Confirm the exact Tanzil file snapshot/hash, reviewer approval and visual Quran text review.
 - [ ] Compare 30+ days of prayer calculations across Iraq's 19 governorates against an approved Ja'fari timetable.
 - [ ] Verify source and rights for every Quran recitation, adhan, majlis and radio stream.
-- [ ] Integrate and physically test the Round 11 local prayer-notification scheduler; decide separately whether remote push through FCM/APNs is needed.
+- [x] Local prayer-notification scheduling code and Android manifest setup are included. [ ] Physically test permission grant/denial, exact/inexact alarms, reboot rescheduling, time-zone changes, and battery restrictions. Decide separately whether remote push through FCM/APNs is needed.
 - [ ] Do not claim full-length adhan background playback: the Round 11 build removes the adhan MP3/player and currently uses the OS notification sound only. Add full background audio only as a separately licensed and implemented feature.
 - [ ] Complete account registration, secure recovery, account deletion and sync before advertising accounts.
 - [ ] Add privacy policy, terms, data retention and deletion flows.

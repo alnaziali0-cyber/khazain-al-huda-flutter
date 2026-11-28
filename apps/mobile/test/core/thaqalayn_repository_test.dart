@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khazain_al_huda/core/thaqalayn_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('Thaqalayn model parsing', () {
@@ -138,5 +139,19 @@ void main() {
       expect(external.sourceUri, isNull);
       expect(insecure.sourceUri, isNull);
     });
+  });
+
+  test('clears text caches created by older app versions', () async {
+    SharedPreferences.setMockInitialValues({
+      'thaqalayn_books_cache_v1': '[{}]',
+      'thaqalayn_last_hadith_cache_v1': '[{}]',
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final repository = ThaqalaynRepository(preferences: preferences);
+
+    await repository.clearLegacyCaches();
+
+    expect(preferences.containsKey('thaqalayn_books_cache_v1'), isFalse);
+    expect(preferences.containsKey('thaqalayn_last_hadith_cache_v1'), isFalse);
   });
 }

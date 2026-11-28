@@ -49,7 +49,8 @@ void main() {
   });
 
   test('the catalogue holds unique sections with a real route', () {
-    expect(kAppSections.length, 33);
+    expect(kAppSections.length, 34);
+    expect(appSectionById('shiaBooks')?.route, '/shia-library');
     final ids = <String>{};
     final titles = <String>{};
     for (final section in kAppSections) {

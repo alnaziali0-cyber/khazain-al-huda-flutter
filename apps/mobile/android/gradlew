@@ -1,0 +1,64 @@
+#!/usr/bin/env sh
+# Khazain Al-Huda Gradle wrapper bootstrapper.
+# Downloads the official Gradle 8.14.8 Wrapper JAR only when absent and verifies
+# its SHA-256 against Gradle's published release checksum before executing it.
+set -eu
+
+APP_HOME=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+WRAPPER_JAR="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+WRAPPER_URL="https://services.gradle.org/distributions/gradle-8.14.8-wrapper.jar"
+EXPECTED_SHA256="ad16bca46cb71bb5887c546860d93992aeee35c1fdaf4a242b0a612375d937e0"
+
+verify_sha256() {
+    file=$1
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum "$file" | awk '{print $1}')
+    elif command -v shasum >/dev/null 2>&1; then
+        actual=$(shasum -a 256 "$file" | awk '{print $1}')
+    else
+        echo "ERROR: sha256sum or shasum is required to verify the Gradle wrapper." >&2
+        return 1
+    fi
+    [ "$actual" = "$EXPECTED_SHA256" ]
+}
+
+if [ ! -f "$WRAPPER_JAR" ]; then
+    mkdir -p "$(dirname -- "$WRAPPER_JAR")"
+    tmp_file="$WRAPPER_JAR.tmp.$$"
+    trap 'rm -f "$tmp_file"' EXIT HUP INT TERM
+    echo "Downloading the official Gradle 8.14.8 wrapper..." >&2
+    if command -v curl >/dev/null 2>&1; then
+        curl --fail --silent --show-error --location "$WRAPPER_URL" --output "$tmp_file"
+    elif command -v wget >/dev/null 2>&1; then
+        wget --quiet --output-document="$tmp_file" "$WRAPPER_URL"
+    else
+        echo "ERROR: curl or wget is required to bootstrap Gradle Wrapper." >&2
+        exit 1
+    fi
+    if ! verify_sha256 "$tmp_file"; then
+        echo "ERROR: Downloaded Gradle wrapper checksum mismatch; refusing to execute it." >&2
+        exit 1
+    fi
+    mv "$tmp_file" "$WRAPPER_JAR"
+    trap - EXIT HUP INT TERM
+fi
+
+if ! verify_sha256 "$WRAPPER_JAR"; then
+    echo "ERROR: Gradle wrapper JAR checksum mismatch; refusing to execute it." >&2
+    exit 1
+fi
+
+if [ -n "${JAVA_HOME:-}" ]; then
+    JAVA_CMD="$JAVA_HOME/bin/java"
+else
+    JAVA_CMD=java
+fi
+if ! command -v "$JAVA_CMD" >/dev/null 2>&1 && [ ! -x "$JAVA_CMD" ]; then
+    echo "ERROR: Java was not found. Install Java 17 and set JAVA_HOME." >&2
+    exit 1
+fi
+
+exec "$JAVA_CMD" ${JAVA_OPTS:-} ${GRADLE_OPTS:-} \
+    -Dorg.gradle.appname=gradlew \
+    -classpath "$WRAPPER_JAR" \
+    org.gradle.wrapper.GradleWrapperMain "$@"

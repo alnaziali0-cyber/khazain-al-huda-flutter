@@ -185,6 +185,8 @@ class KzTile extends ConsumerWidget {
     this.selected = false,
     this.dashed = false,
     this.iconSize,
+    this.materialIcon,
+    this.accentColor,
   });
 
   final String iconId;
@@ -196,6 +198,8 @@ class KzTile extends ConsumerWidget {
   /// Renders the "add section" affordance with a dashed outline.
   final bool dashed;
   final double? iconSize;
+  final IconData? materialIcon;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -213,9 +217,9 @@ class KzTile extends ConsumerWidget {
             ? const <BoxShadow>[]
             : <BoxShadow>[
                 BoxShadow(
-                  color: Colors.black.withOpacity(.10),
-                  blurRadius: 12,
-                  offset: const Offset(0, 5),
+                  color: Colors.black.withOpacity(.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
                 ),
               ],
       ),
@@ -238,8 +242,8 @@ class KzTile extends ConsumerWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: theme.color('green').withOpacity(.13),
-                        borderRadius: BorderRadius.circular(15),
+                        color: (accentColor ?? theme.color('green')).withOpacity(.13),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Center(
                         child: iconId.isEmpty
@@ -248,7 +252,13 @@ class KzTile extends ConsumerWidget {
                                 size: 27,
                                 color: theme.color('gold'),
                               )
-                            : IconTileGlyph(iconId: iconId, size: glyphSize),
+                            : materialIcon != null
+                                ? Icon(
+                                    materialIcon,
+                                    size: glyphSize,
+                                    color: accentColor ?? theme.color('green'),
+                                  )
+                                : IconTileGlyph(iconId: iconId, size: glyphSize),
                       ),
                     ),
                     const Spacer(),

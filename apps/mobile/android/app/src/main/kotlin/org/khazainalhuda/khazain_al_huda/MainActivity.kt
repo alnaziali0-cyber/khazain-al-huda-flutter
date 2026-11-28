@@ -1,5 +1,6 @@
 package org.khazainalhuda.khazain_al_huda
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+/** Hosts Flutter and the audio_service media-browser integration. */
+class MainActivity : AudioServiceActivity()

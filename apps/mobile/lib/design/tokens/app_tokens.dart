@@ -43,6 +43,19 @@ class KhazainColors {
   static const Color error = Color(0xFFDC6C72);
   static const Color success = Color(0xFF76A78E);
 
+  // Semantic section accents — subdued, readable colours drawn from the
+  // application's natural stone, botanical and mineral palette.
+  static const Color accentPrayer = Color(0xFF438777);
+  static const Color accentQuran = Color(0xFF4E8C69);
+  static const Color accentBooks = Color(0xFF9A7150);
+  static const Color accentHadith = Color(0xFF627FA3);
+  static const Color accentDua = Color(0xFF9B7196);
+  static const Color accentTools = Color(0xFF77849A);
+  static const Color accentSeason = Color(0xFFC07C55);
+  static const Color accentMedia = Color(0xFF4E8E98);
+  static const Color accentZiyara = Color(0xFFAF725E);
+  static const Color accentFavorite = Color(0xFFB58A47);
+
   /// Light-mode counterparts. The app ships dark-first; light is a debug and
   /// accessibility fallback exposed through the developer panel.
   static const Color lightBgApp = Color(0xFFF4F0E8);
@@ -106,11 +119,11 @@ class KhazainSpacing {
 class KhazainRadius {
   const KhazainRadius._();
 
-  static const double card = 20;
-  static const double tile = 24;
-  static const double chip = 18;
-  static const double sheet = 28;
-  static const double field = 16;
+  static const double card = 18;
+  static const double tile = 16;
+  static const double chip = 12;
+  static const double sheet = 22;
+  static const double field = 12;
 }
 
 /// Grid geometry for the sections screen (S5) and the leftovers screen (S3).

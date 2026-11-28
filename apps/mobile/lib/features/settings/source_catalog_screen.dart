@@ -25,6 +25,9 @@ class SourceCatalogScreen extends ConsumerWidget {
         'quran_text' => 'نص المصحف',
         'quran_font' => 'خط قرآني',
         'islamic_text_corpus' => 'مدونة تراثية',
+        'heritage_book_index' => 'فهرس كتب تراثية',
+        'open_library_metadata' => 'فهرس الكتب والروايات',
+        'shia_text_data_collection' => 'مجموعة بيانات شيعية',
         'quran_audio_dataset' => 'مجموعة صوتية بحثية',
         _ => value,
       };
@@ -33,6 +36,10 @@ class SourceCatalogScreen extends ConsumerWidget {
         'not_granted_contact_required' => 'لم تُمنح صلاحية الاستخدام',
         'reference_only_permission_for_reuse_unconfirmed' =>
           'مرجع فقط؛ إذن إعادة الاستخدام غير مثبت',
+        'reference_only_item_level_license_review_required' =>
+          'مرجع فقط؛ مراجعة رخصة كل طبعة',
+        'api_metadata_only_usage_guidelines_required' =>
+          'بيانات وصفية فقط؛ شروط API مطلوبة',
         'unverified_channel_identity' => 'القناة غير متحققة',
         'check_data_license_before_redistribution' =>
           'تحقق من الترخيص قبل إعادة التوزيع',

@@ -222,6 +222,51 @@ class _SectionsScreenState extends ConsumerState<SectionsScreen> {
   }
 }
 
+IconData _sectionMaterialIcon(String id) => switch (id) {
+      'prayerTimes' => Icons.access_time_filled_rounded,
+      'qibla' => Icons.explore_rounded,
+      'rakCounter' => Icons.format_list_numbered_rounded,
+      'tazkiya' => Icons.spa_rounded,
+      'farai' => Icons.menu_book_rounded,
+      'quran' => Icons.menu_book_rounded,
+      'adhkar' => Icons.wb_sunny_rounded,
+      'taqiyat' => Icons.volunteer_activism_rounded,
+      'tasbih' || 'misira' => Icons.repeat_rounded,
+      'amal' => Icons.favorite_border_rounded,
+      'mukhalafat' => Icons.bookmark_add_outlined,
+      'arbaeen' => Icons.directions_walk_rounded,
+      'hijriCalendar' || 'ramadan' => Icons.calendar_month_rounded,
+      'hajj' => Icons.event_available_rounded,
+      'ziyara' => Icons.account_balance_rounded,
+      'khamat' || 'ahlAlBayt' || 'imams' => Icons.group_rounded,
+      'audioLibrary' || 'shiavoice' || 'radio' => Icons.headphones_rounded,
+      'wallpapers' => Icons.wallpaper_rounded,
+      'favorites' => Icons.favorite_rounded,
+      'sources' => Icons.fact_check_outlined,
+      'cityGuide' => Icons.location_city_rounded,
+      'quranRecitations' => Icons.graphic_eq_rounded,
+      'hadith' => Icons.format_quote_rounded,
+      'stories' => Icons.auto_stories_rounded,
+      'readingProgress' => Icons.trending_up_rounded,
+      'libraryAssistant' => Icons.search_rounded,
+      'settings' => Icons.tune_rounded,
+      'shiaBooks' => Icons.library_books_rounded,
+      _ => Icons.widgets_rounded,
+    };
+
+Color _sectionAccent(AppSection section) => switch (section.id) {
+      'prayerTimes' || 'qibla' || 'rakCounter' => KhazainColors.accentPrayer,
+      'quran' || 'quranRecitations' => KhazainColors.accentQuran,
+      'hadith' || 'shiaBooks' || 'farai' || 'sources' => KhazainColors.accentBooks,
+      'adhkar' || 'taqiyat' || 'tasbih' || 'misira' => KhazainColors.accentDua,
+      'audioLibrary' || 'shiavoice' || 'radio' => KhazainColors.accentMedia,
+      'hijriCalendar' || 'ramadan' || 'hajj' => KhazainColors.accentSeason,
+      'ziyara' || 'arbaeen' => KhazainColors.accentZiyara,
+      'favorites' => KhazainColors.accentFavorite,
+      'tazkiya' || 'amal' => KhazainColors.accentQuran,
+      _ => KhazainColors.accentTools,
+    };
+
 class _SectionGroup extends StatelessWidget {
   const _SectionGroup({
     required this.title,
@@ -303,6 +348,8 @@ class _SectionTile extends StatelessWidget {
               label: section.title,
               description: section.description,
               iconSize: 28,
+              materialIcon: _sectionMaterialIcon(section.id),
+              accentColor: _sectionAccent(section),
             ),
           ),
         ),

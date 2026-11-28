@@ -71,6 +71,33 @@ The owner-only CMS API is documented in `ADMIN_CMS.md`. It currently supports co
 
 The current CMS uses one strict JSON editor with related page-import and hadith-grading forms. It is a functional first editorial surface, not yet a rich field-specific editor or a multi-reviewer approval workflow. Fine-grained editorial roles and immutable reviewer sign-off remain future work.
 
+## External book discovery APIs (mobile, read-only)
+
+### Shia hadith index — Thaqalayn
+
+- Base URL: `https://www.thaqalayn-api.net/api/v2`.
+- `GET /allbooks` loads book catalogue metadata.
+- `GET /query?q={term}` searches across the API index.
+- `GET /query/{bookId}?q={term}` searches one selected book.
+- `GET /{bookId}/random` returns one random entry from a book; `GET /random` searches the full index.
+- `GET /{bookId}/{hadithId}` retrieves one source entry.
+- The mobile UI links to the source record when an original URI is supplied and labels any grading as source-reported, not an application verdict. It does not persist provider book or hadith payloads. On first load after the rights change, it deletes the two legacy Thaqalayn SharedPreferences keys created by previous app versions.
+- Repository source-code licensing does not automatically license the third-party text corpus scraped from thaqalayn.net. The integration remains live-display/reference-only until the text owner grants redistribution rights.
+
+### Arabic book and novel metadata — Open Library
+
+- Endpoint: `GET https://openlibrary.org/search.json`.
+- The client sends a user-entered query with `language:ara`, requests `key,title,author_name,first_publish_year,language`, and limits each request to 20 records.
+- Results contain bibliographic metadata and a link to the Open Library work/edition record. The client does not fetch full text, book scans, covers, or offline files, and does not persist results.
+- Searches are user-triggered and throttled to at least one second between requests. Configure `OPEN_LIBRARY_CONTACT` at build time to include an operator contact in the `User-Agent` header where available.
+- Open Library is discovery metadata, not a general right to republish the underlying book; assess the individual edition and its reading/download terms.
+
+### Turath and additional Shia data leads
+
+- Turath is linked as an external search/index service. The `turath-mcp` GitHub repository's MIT license covers its wrapper code only, not the text, scans, editorial apparatus or editions returned by the service.
+- Isnady is catalogued as a research lead for optional Shia text data; its dataset's redistribution license was not established, so no dataset was bundled.
+- The source registry stores these as informational entries. A source-list entry never flips `rights_status`, `publication_status` or `offline_access_allowed` on a book.
+
 ## Current limitations
 
 Verified source datasets, critical scholarly review, permission files, full-text search indexing, and reviewed historical metadata are still required. The API and CMS do not seed or invent any religious material. Existing draft or unverified records remain hidden from public routes.
@@ -95,7 +122,7 @@ Verified source datasets, critical scholarly review, permission files, full-text
 
 ## Reference and Iraqi prayer-city catalogue (Round 6)
 
-- `GET /api/v1/public/reference/sources` — read-only list of the 9 institutional/reference sources. Contact emails are deliberately not returned. `license_status` is informational and never grants permission.
+- `GET /api/v1/public/reference/sources` — read-only list of the 40 institutional/reference and API discovery sources. Contact emails are deliberately not returned. `license_status` is informational and never grants permission.
 - `GET /api/v1/public/prayer/cities` — city records imported from the supplied pack. Optional filters: `governorate_id`, `q`.
 - `GET /api/v1/public/prayer/times?city_id=IQ-BB-HIL&day=YYYY-MM-DD&method=jafari_qom` — calculate a daily timetable from the selected city's approximate center. Do not combine `city_id` and `governorate_id`.
 - `GET /api/v1/public/prayer/methods` — returns angle parameters and explicitly reports `officially_verified=false` until an authority-issued profile is reviewed.

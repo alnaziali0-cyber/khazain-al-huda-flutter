@@ -35,6 +35,7 @@ import '../features/hadith/thaqalayn_hadith_screen.dart';
 import '../features/assistant/library_assistant_screen.dart';
 import '../features/library/imported_book_reader_screen.dart';
 import '../features/library/imported_books_screen.dart';
+import '../features/library/shia_library_discovery_screen.dart';
 import '../features/content/quran_text_reader_screen.dart';
 import '../features/content/local_text_library.dart';
 import '../features/governorate/governorate_selection_screen.dart';
@@ -161,8 +162,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: '/library',
               builder: (context, state) => const ImportedBooksScreen()),
           GoRoute(
+              path: '/shia-library',
+              builder: (context, state) => const ShiaLibraryDiscoveryScreen()),
+          GoRoute(
               path: '/hadith',
-              builder: (context, state) => const ThaqalaynHadithScreen()),
+              builder: (context, state) => ThaqalaynHadithScreen(
+                initialBookId: state.uri.queryParameters['book'],
+              )),
           GoRoute(
               path: '/hadith/local',
               builder: (context, state) => const ContentStatusScreen(

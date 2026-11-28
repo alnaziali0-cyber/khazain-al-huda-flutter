@@ -210,7 +210,7 @@ def test_public_source_catalog_is_informational_and_never_grants_rights():
         response = client.get("/api/v1/public/reference/sources")
         assert response.status_code == 200
         rows = response.json()
-        assert len(rows) == 37  # Includes ShiaVoice, MP3Quran v4 and library import connectors.
+        assert len(rows) == 40  # Includes the new metadata-only book-discovery sources.
         assert all("contact_email" not in row for row in rows)
         radio = next(row for row in rows if row["source_id"] == "SRC-RADIO-IMAMHUSSAIN-FM")
         assert radio["license_status"] == "not_granted_contact_required"

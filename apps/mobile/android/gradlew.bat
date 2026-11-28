@@ -2,7 +2,7 @@
 setlocal
 set "APP_HOME=%~dp0"
 set "WRAPPER_JAR=%APP_HOME%gradle\wrapper\gradle-wrapper.jar"
-set "WRAPPER_URL=https://services.gradle.org/distributions/gradle-8.14.8-wrapper.jar"
+set "WRAPPER_URL=https://raw.githubusercontent.com/gradle/gradle/v8.14.8/gradle/wrapper/gradle-wrapper.jar"
 set "EXPECTED_SHA256=ad16bca46cb71bb5887c546860d93992aeee35c1fdaf4a242b0a612375d937e0"
 
 if not exist "%WRAPPER_JAR%" (
